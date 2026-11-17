@@ -4,6 +4,9 @@
 
 Everything below has been added since the first GitHub release (`c248923`, "adwatch 0.1.0", Oct 8 2026).
 
+### The X-shaped-mark last try also covers big bold X's and runs on every phone (Nov 16)
+- **The last-try finder for a light X in a top corner (`faint_x`) now tries sizes from 16 up to 88 px**, so a big bold white X on an ad's black bar (an Amazon ad drawn smaller than the screen, Pixel Flow 21:21: the thin-X finder scored 0.52) is found too (0.92), and it runs once **before the first BACK on phones that have one**, not only on the iPhone. On 95 other saved screens the bigger sizes found nothing new.
+
 ### A small light X in a top corner gets one last try (iPhone, Nov 16)
 - **When nothing else is left (no BACK key), adwatch now taps a small, thick-stroked light "x" in a top corner once** (`faint_x`, off with `"faint_x": false`). It is the ad SDK's translucent close disc (about 50 px, top-left), seen on at least five ads on Nov 16 (Tasty Travels playables, AHEALTH, Perfit, Survey Spin): no saved picture can match it because the scene behind it changes, so those ads were given up on after 1-3 minutes with the X in plain view. The finder skips the status bar and found only real X's on 95 saved screens. Whether tapping it closes those ads is not yet known.
 

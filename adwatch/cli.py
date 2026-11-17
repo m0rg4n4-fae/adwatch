@@ -1794,7 +1794,7 @@ def _faint_x_shape(size):
 
 
 def faint_x(gray, blocked=()):
-    """A small, thick-stroked light X in a top corner (the ad SDK's translucent close disc: ~50 px, a light x on a
+    """A thick-stroked light X in a top corner, small or big (the ad SDK's translucent close disc: ~50 px, a light x on a
     darker disc over the ad's picture, Tile Match Nov 16: Tasty Travels, AHEALTH, Perfit, Survey Spin), where no saved
     picture matches because the scene behind it changes. Only used as the last try before giving up, never in the
     status bar. -> (score, x, y, name) or None."""
@@ -1805,7 +1805,7 @@ def faint_x(gray, blocked=()):
     y_lo, y_hi = int(H * 0.05), int(H * 0.14)
     top = light[y_lo:y_hi]
     best = None
-    for size in (16, 20, 24, 28):
+    for size in (16, 20, 24, 28, 40, 56, 72, 88):      # (the small SDK disc's x ... a big bold white X on the black bar)
         t = _faint_x_shape(size)
         for x0, x1 in ((0, int(W * 0.30)), (int(W * 0.70), W)):
             crop = top[:, x0:x1]
@@ -3862,6 +3862,13 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                     log(f"  nothing else to tap: trying {k[0]} once, though it opened the store here on earlier ads")
                     tap_button(hit, "close", gray, " - a second chance")
                     continue
+            if back_presses == 0 and not faint_last_used and gray is not None and cfg.get("faint_x", True):
+                fx = faint_x(gray, blocked_spots)      # (before the first BACK, or on a phone without one: last)
+                if fx:
+                    faint_last_used = True
+                    log(f"  nothing else to try: tapping the X-shaped mark in the corner ({fx[0]:.2f}) once")
+                    tap_button(fx, "close", gray, " - a last try")
+                    continue
             if not can_back:                               # (an iPhone): BACK was the last thing left to try
                 if not final_look and gray is not None:
                     final_look = True                          # the look above can be seconds old (a Play sheet closing, an
@@ -3882,13 +3889,6 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                         near_tapped.add(k)
                         log(f"  nothing else to try: tapping the nearest-looking close button ({k[0]} {n[0]:.2f}) once")
                         tap_button(n, "close", gray, " - a last try")
-                        continue
-                if not faint_last_used and gray is not None and cfg.get("faint_x", True):
-                    fx = faint_x(gray, blocked_spots)
-                    if fx:
-                        faint_last_used = True
-                        log(f"  nothing else to try: tapping the small X-shaped mark in the corner ({fx[0]:.2f}) once")
-                        tap_button(fx, "close", gray, " - a last try")
                         continue
                 if guard_blocked and not x_retried:
                     # An X set aside after taps that did nothing may just not have been working yet (some
