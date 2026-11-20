@@ -2975,6 +2975,11 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
     # Google's "Close Ad? You will lose your reward" box, as a picture (resume_*.png) for when
     # the phone's screen tree can't be read; see also ui_close_button.
     resumes = with_common([], base, "resume_*.png")
+    # "Reward in N seconds" pills and the like (hold_*.png): while one is on screen the ad's X still costs the reward
+    # (Idle Soap, Nov 19: Google's pill X opened "Close Ad? You will lose your reward" again and again), so no close
+    # button is tapped. A hold that lasts over pill_max_seconds (90) stops holding.
+    holds = with_common([], base, "hold_*.png")
+    hold_first = None
     reward_wait = cfg.get("reward_wait_seconds", 30)
     reward_hold = 0.0
     back_presses, fast_backs = 0, 0
@@ -3444,7 +3449,13 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                 if cells >= 4:
                     video_looks += 1
                     last_video = now
-        playing = bar_running or ticking
+        pill_held = False
+        if holds and gray is not None:
+            hold_hit = find(gray, holds, cfg.get("hold_threshold", 0.95), "countdown pill")
+            if hold_hit:
+                hold_first = hold_first or now
+                pill_held = now - hold_first <= cfg.get("pill_max_seconds", 90)
+        playing = bar_running or ticking or pill_held
         if playing and not said_playing:
             log("  ad still playing (" + (f"progress bar at {bar_at:.0%}" if bar_running and bar_at is not None else
                                           "countdown ring") + ") - holding off until it finishes")
@@ -3476,7 +3487,7 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
         risky_ok = not playing and now >= hold_until
         # A rewarded video that is visibly still running: leave its close-looking pictures alone.
         # (watch mode too, for a game known to show reward ads: closing one early loses the reward)
-        too_early = (not passive or cfg.get("reward_ads")) and ((bar_running and (bar_at or 0) < bar_close) or ticking or (
+        too_early = (not passive or cfg.get("reward_ads")) and ((bar_running and (bar_at or 0) < bar_close) or ticking or pill_held or (
             bar_seen_moving and not bar_capped and (bar_at or 0) < bar_close and now - last_moving < bar_stall))
         wait_s = min_s
         if done_min is not None and ended:
