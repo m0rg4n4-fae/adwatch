@@ -4,6 +4,9 @@
 
 Everything below has been added since the first GitHub release (`c248923`, "adwatch 0.1.0", Oct 8 2026).
 
+### The X-shaped-mark last try skips a spot a close picture already tapped (Nov 19)
+- **The last-try shape finder no longer taps an X that a saved close picture has already tapped in this ad** (Idle Soap 20:29: `close_7` had tapped an X that ignored it six times, then the shape finder tapped the same X a seventh time). It is for X's no picture can match.
+
 ### The X-shaped-mark last try also covers big bold X's and runs on every phone (Nov 16)
 - **The last-try finder for a light X in a top corner (`faint_x`) now tries sizes from 16 up to 88 px**, so a big bold white X on an ad's black bar (an Amazon ad drawn smaller than the screen, Pixel Flow 21:21: the thin-X finder scored 0.52) is found too (0.92), and it runs once **before the first BACK on phones that have one**, not only on the iPhone. On 95 other saved screens the bigger sizes found nothing new.
 

@@ -3863,7 +3863,9 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                     tap_button(hit, "close", gray, " - a second chance")
                     continue
             if back_presses == 0 and not faint_last_used and gray is not None and cfg.get("faint_x", True):
-                fx = faint_x(gray, blocked_spots)      # (before the first BACK, or on a phone without one: last)
+                # (a spot a close picture has already been tapped in is the same X: not tapped again by the shape finder)
+                fx = faint_x(gray, set(blocked_spots) | {("faint X", sp) for sp in tap_counts}
+                             | {("faint X", sp) for _, sp in guard_blocked})      # (before the first BACK, or with no BACK: last)
                 if fx:
                     faint_last_used = True
                     log(f"  nothing else to try: tapping the X-shaped mark in the corner ({fx[0]:.2f}) once")
