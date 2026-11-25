@@ -2164,14 +2164,14 @@ def near_record(name, outcome=None, spot=None):
     return rec
 
 
-def near_useless_at(name, spot, tries=6):
+def near_useless_at(name, spot):
     """The same for one spot (the last try before giving up): a picture that never closed an ad elsewhere still
     gets one try in a spot it was never tapped in (Adobe's yellow X: close_50 0.84, four times on Nov 16); in a
     spot where it has been tapped twice without ever closing, it is useless."""
     rec = DECOYS.get("near", {}).get(f"{name}@{spot}")
     if rec is None:
         return False
-    return rec.get("tapped", 0) >= min(tries, 2) and not rec.get("closed", 0)
+    return rec.get("tapped", 0) >= 2 and not rec.get("closed", 0)
 
 
 def near_useless(name, tries=6):
@@ -3411,6 +3411,8 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
         if seen_bars:
             bar_at = moving_bar if moving_bar is not None else seen_bars.get("bottom", seen_bars.get("top"))
         bar_running = bool(last_moving) and now - last_moving < 4
+        # (The cap counts from the FIRST time a bar moved, on purpose: score bars that move on and off still
+        # have to give up the hold. Once capped, the bar's stall clause in `too_early` is off as well.)
         if bar_running:
             bar_since = bar_since or now
         if bar_since and now - bar_since > cfg.get("bar_max_seconds", 120):
@@ -3418,7 +3420,7 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
             # else that keeps changing: a playable ad's own score bars (Tasty Travels on Tile Match, 16:20: 150 s
             # of "still playing" with a small X in plain view). Stop letting it hold the ad.
             if not said_bar_held:
-                log(f"  a progress bar has been moving for over {cfg.get('bar_max_seconds', 120)}s - "
+                log(f"  a progress bar first moved over {cfg.get('bar_max_seconds', 120)}s ago - "
                     "probably not a video's, looking for a close button anyway")
                 said_bar_held = True
             bar_running = False
@@ -3664,9 +3666,10 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                 dlog(f"ad: near-miss {os.path.basename(v[3])} skipped - its near-misses have never closed an ad")
             if sure:
                 n = max(sure)
-                near_record(os.path.basename(n[3]), "tapped")
-                last_near = (os.path.basename(n[3]), time.time())
-                near_tapped.add((os.path.basename(n[3]), spot_of(n[1], n[2], W, H)))   # one try per spot
+                nspot = spot_of(n[1], n[2], W, H)
+                near_record(os.path.basename(n[3]), "tapped", nspot)
+                last_near = (os.path.basename(n[3]), time.time(), nspot)
+                near_tapped.add((os.path.basename(n[3]), nspot))   # one try per spot
                 tap_button(n, "close", gray, f", in the same spot {near_looks} looks in a row")
                 continue
             ui = None
@@ -3893,7 +3896,7 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                     # ad's yellow X and Vinted's Close pill) that was seen too few looks to count yet: with nothing
                     # else left, the best of them gets one try before the ad is given up on.
                     cands = [(k, v[1]) for k, v in near_seen.items()
-                             if k not in near_tapped and not near_useless_at(k[0], k[1], near_tries)]
+                             if k not in near_tapped and not near_useless_at(k[0], k[1])]
                     if cands:
                         k, n = max(cands, key=lambda kv: kv[1][0])
                         near_last_used = True
@@ -3914,8 +3917,9 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                     log("  trying the close button that didn't respond earlier once more")
                     continue
                 if not alert_cleared and gray is not None and dismiss_alert():
-                    # An iOS alert over the ad ("Update Apple Watch", Tile Match 14:33) hides what there is to tap
-                    # and eats the taps: Dismiss it (only that), then look again before giving up.
+                    # An iOS alert over the ad ("Update Apple Watch", Tile Match 14:33 and 10:26) hides what there is
+                    # to tap and eats the taps: they don't count against the X. Dismiss it (only that), then look
+                    # again, with fresh tries, before any swipe or giving up.
                     alert_cleared = True
                     log("  closed a system alert over the ad")
                     nap(1.0)
@@ -3930,17 +3934,6 @@ def _watch_ad(cfg, base, log, home=None, in_game=None):
                     # swipe down inside it. Not from the screen's top edge: on an iPhone that opens
                     # Notification Center. The finger goes down at the middle, a third of the way down
                     # (below the sheet's buttons); a swipe that only passes over a button never presses it.
-                    if not alert_cleared and dismiss_alert():
-                        # An alert lay over the ad (Tile Match 10:26: "Update Apple Watch"): the taps meant for
-                        # the X never reached it. They don't count against it: it gets a fresh go before any swipe.
-                        alert_cleared = True
-                        log("  closed a system alert over the ad")
-                        nap(1.0)
-                        tap_counts.clear()
-                        blocked_spots.difference_update(guard_blocked)
-                        guard_blocked.clear()
-                        x_retried = False
-                        continue
                     sheet_swiped = True
                     H, W = gray.shape[:2]
                     log("  its X did nothing: swiping the sheet down (closes a sheet over the ad)")

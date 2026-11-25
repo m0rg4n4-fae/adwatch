@@ -4,6 +4,11 @@
 
 Everything below has been added since the first GitHub release (`c248923`, "adwatch 0.1.0", Oct 8 2026).
 
+### Tidy-ups from the code review (Nov 25)
+- **One alert check per look, not two, on the iPhone** (the second check on the same look could never find more than the first).
+- **A regular near-miss tap now records its spot too**, so a spot where a picture was tapped twice without ever closing an ad is judged useless sooner; a close right after it is credited to that spot.
+- **The "bar moving" log line now says what it counts:** the time since a progress bar first moved ("first moved over 120 s ago"). Behaviour unchanged.
+
 ### "Reward in N seconds" pills hold off close taps; a RESUME picture for Google's box on the A16 (Nov 19)
 - **New kind of picture: `hold_*.png`.** While one is on screen (Google's "Reward in N seconds" pill, text only: the digits change) adwatch taps no close button (like a running progress bar), for at most 90 s (`pill_max_seconds`; the match bar is `hold_threshold`, 0.95). Before, the pill's own X was tapped during the countdown and opened "Close Ad? You will lose your reward" again and again (Idle Soap on the A16, Nov 19, RAID: Shadow Legends).
 - **The "lose your reward" box now has a RESUME picture that matches on a 1080x2340 phone** (`resume_2.png`): the saved one was cut on another screen and scored 0.49 there (0.93 only at twice the size, a scale adwatch doesn't try), so the box stayed up while adwatch kept tapping the X behind it.
